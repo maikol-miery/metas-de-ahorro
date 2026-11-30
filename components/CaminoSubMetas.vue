@@ -381,7 +381,7 @@ const submetasCalculadas = computed<EstadoSubMeta[]>(() => {
             ¿Eliminar hito "{{ submetaParaEliminar.titulo }}"?
           </h3>
           <p class="text-xs font-bold text-gray-400 mt-1">
-            Esta acción solo elimina esta etapa del camino, no afecta tu dinero ahorrado.
+            Se recalculará automáticamente el monto objetivo total de la meta y los cuadritos pendientes (sin tocar lo que ya ahorraste).
           </p>
         </div>
         <div class="flex items-center gap-2">

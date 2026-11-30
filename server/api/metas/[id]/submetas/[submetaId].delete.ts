@@ -1,4 +1,6 @@
 import { Meta, MiembroMeta, SubMeta } from '../../../../models'
+import { sequelize } from '../../../../utils/db'
+import { sincronizarObjetivoDesdeSubmetas } from '../../../../utils/sincronizarObjetivoMeta'
 
 export default defineEventHandler(async (event) => {
   const sesion = event.context.usuario
@@ -27,19 +29,24 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Sub-meta no encontrada' })
   }
 
-  await submeta.destroy()
+  await sequelize.transaction(async (t) => {
+    await submeta.destroy({ transaction: t })
 
-  // Reordenar las submetas restantes secuencialmente
-  const restantes = await SubMeta.findAll({
-    where: { metaId },
-    order: [['orden', 'ASC'], ['id', 'ASC']]
-  })
-  for (let i = 0; i < restantes.length; i++) {
-    if (restantes[i].orden !== i + 1) {
-      restantes[i].orden = i + 1
-      await restantes[i].save()
+    // Reordenar las submetas restantes secuencialmente
+    const restantes = await SubMeta.findAll({
+      where: { metaId },
+      order: [['orden', 'ASC'], ['id', 'ASC']],
+      transaction: t
+    })
+    for (let i = 0; i < restantes.length; i++) {
+      if (restantes[i].orden !== i + 1) {
+        restantes[i].orden = i + 1
+        await restantes[i].save({ transaction: t })
+      }
     }
-  }
+
+    await sincronizarObjetivoDesdeSubmetas(metaId, t)
+  })
 
   return {
     mensaje: 'Hito eliminado correctamente'

@@ -1,5 +1,7 @@
 import { Meta, MiembroMeta, SubMeta } from '../../../../models'
+import { sequelize } from '../../../../utils/db'
 import { esquemaSubMeta } from '../../../../utils/esquemasZod'
+import { sincronizarObjetivoDesdeSubmetas } from '../../../../utils/sincronizarObjetivoMeta'
 
 export default defineEventHandler(async (event) => {
   const sesion = event.context.usuario
@@ -37,10 +39,14 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Sub-meta no encontrada' })
   }
 
-  submeta.titulo = validacion.data.titulo.trim()
-  submeta.montoObjetivo = validacion.data.montoObjetivo
-  submeta.icono = validacion.data.icono || '🎯'
-  await submeta.save()
+  await sequelize.transaction(async (t) => {
+    submeta.titulo = validacion.data.titulo.trim()
+    submeta.montoObjetivo = validacion.data.montoObjetivo
+    submeta.icono = validacion.data.icono || '🎯'
+    await submeta.save({ transaction: t })
+
+    await sincronizarObjetivoDesdeSubmetas(metaId, t)
+  })
 
   return {
     mensaje: '¡Hito actualizado!',

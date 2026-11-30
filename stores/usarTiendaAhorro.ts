@@ -412,7 +412,7 @@ export const usarTiendaAhorro = defineStore('ahorro', {
         method: 'POST',
         body: datos
       })
-      await this.cargarMeta(metaId)
+      await Promise.all([this.cargarMeta(metaId), this.cargarMetas()])
       return respuesta
     },
 
@@ -428,7 +428,7 @@ export const usarTiendaAhorro = defineStore('ahorro', {
           body: datos
         }
       )
-      await this.cargarMeta(metaId)
+      await Promise.all([this.cargarMeta(metaId), this.cargarMetas()])
       return respuesta
     },
 
@@ -436,7 +436,7 @@ export const usarTiendaAhorro = defineStore('ahorro', {
       const respuesta = await $fetch<{ mensaje: string }>(`/api/metas/${metaId}/submetas/${submetaId}`, {
         method: 'DELETE'
       })
-      await this.cargarMeta(metaId)
+      await Promise.all([this.cargarMeta(metaId), this.cargarMetas()])
       return respuesta
     },
 

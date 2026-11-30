@@ -1,5 +1,7 @@
 import { Meta, MiembroMeta, SubMeta } from '../../../../models'
+import { sequelize } from '../../../../utils/db'
 import { esquemaSubMeta } from '../../../../utils/esquemasZod'
+import { sincronizarObjetivoDesdeSubmetas } from '../../../../utils/sincronizarObjetivoMeta'
 
 export default defineEventHandler(async (event) => {
   const sesion = event.context.usuario
@@ -31,13 +33,21 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: 'No tienes permiso para modificar esta meta' })
   }
 
-  const totalActual = await SubMeta.count({ where: { metaId } })
-  const nuevaSubMeta = await SubMeta.create({
-    metaId,
-    titulo: validacion.data.titulo.trim(),
-    montoObjetivo: validacion.data.montoObjetivo,
-    icono: validacion.data.icono || '🎯',
-    orden: totalActual + 1
+  const nuevaSubMeta = await sequelize.transaction(async (t) => {
+    const totalActual = await SubMeta.count({ where: { metaId }, transaction: t })
+    const creada = await SubMeta.create(
+      {
+        metaId,
+        titulo: validacion.data.titulo.trim(),
+        montoObjetivo: validacion.data.montoObjetivo,
+        icono: validacion.data.icono || '🎯',
+        orden: totalActual + 1
+      },
+      { transaction: t }
+    )
+
+    await sincronizarObjetivoDesdeSubmetas(metaId, t)
+    return creada
   })
 
   return {
