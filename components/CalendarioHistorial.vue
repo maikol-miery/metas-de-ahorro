@@ -54,6 +54,7 @@ interface CeldaCalendario {
   numeroDia: number
   esMesActual: boolean
   tieneAbono: boolean
+  tieneDesmarcado: boolean
   totalAbonado: number
 }
 
@@ -75,12 +76,14 @@ const celdasCalendario = computed<CeldaCalendario[]>(() => {
     const mesAnt = mes.value === 0 ? 12 : mes.value
     const anioAnt = mes.value === 0 ? anio.value - 1 : anio.value
     const clave = `${anioAnt}-${String(mesAnt).padStart(2, '0')}-${String(num).padStart(2, '0')}`
+    const datos = abonosPorFecha.value.get(clave)
     celdas.push({
       fechaClave: clave,
       numeroDia: num,
       esMesActual: false,
-      tieneAbono: abonosPorFecha.value.has(clave),
-      totalAbonado: abonosPorFecha.value.get(clave)?.total || 0
+      tieneAbono: !!datos && datos.total > 0,
+      tieneDesmarcado: !!datos && datos.transacciones.some((t) => Number(t.monto) < 0),
+      totalAbonado: datos ? datos.total : 0
     })
   }
 
@@ -93,6 +96,7 @@ const celdasCalendario = computed<CeldaCalendario[]>(() => {
       numeroDia: dia,
       esMesActual: true,
       tieneAbono: !!datos && datos.total > 0,
+      tieneDesmarcado: !!datos && datos.transacciones.some((t) => Number(t.monto) < 0),
       totalAbonado: datos ? datos.total : 0
     })
   }
@@ -103,12 +107,14 @@ const celdasCalendario = computed<CeldaCalendario[]>(() => {
     const mesSig = mes.value === 11 ? 1 : mes.value + 2
     const anioSig = mes.value === 11 ? anio.value + 1 : anio.value
     const clave = `${anioSig}-${String(mesSig).padStart(2, '0')}-${String(i).padStart(2, '0')}`
+    const datos = abonosPorFecha.value.get(clave)
     celdas.push({
       fechaClave: clave,
       numeroDia: i,
       esMesActual: false,
-      tieneAbono: abonosPorFecha.value.has(clave),
-      totalAbonado: abonosPorFecha.value.get(clave)?.total || 0
+      tieneAbono: !!datos && datos.total > 0,
+      tieneDesmarcado: !!datos && datos.transacciones.some((t) => Number(t.monto) < 0),
+      totalAbonado: datos ? datos.total : 0
     })
   }
 
@@ -191,23 +197,28 @@ function formatearFechaLegible(fechaIso: string) {
           type="button"
           @click="seleccionarDia(celda)"
           :class="[
-            'relative h-14 sm:h-16 rounded-xl sm:rounded-2xl border-2 flex flex-col items-center justify-between p-1 transition-all duration-75',
+            'relative min-w-0 h-13 sm:h-16 rounded-xl sm:rounded-2xl border-2 flex flex-col items-center justify-between p-1 transition-all duration-75',
             !celda.esMesActual ? 'opacity-30' : '',
             diaSeleccionado === celda.fechaClave
               ? 'ring-2 ring-duo-azul ring-offset-2 dark:ring-offset-duo-oscuro-fondo border-duo-azul scale-105 z-10'
               : '',
             celda.tieneAbono
               ? 'bg-emerald-50 dark:bg-emerald-950/40 border-duo-verde border-b-4 text-duo-verde-sombra dark:text-duo-verde font-black'
+              : celda.tieneDesmarcado
+              ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800 border-b-4 text-red-500 font-black'
               : 'bg-white dark:bg-duo-oscuro-fondo/50 border-gray-100 dark:border-duo-oscuro-borde text-gray-700 dark:text-gray-300'
           ]"
         >
-          <span class="text-xs sm:text-sm font-extrabold">{{ celda.numeroDia }}</span>
+          <span class="text-[11px] sm:text-sm font-extrabold">{{ celda.numeroDia }}</span>
 
-          <div v-if="celda.tieneAbono" class="flex flex-col items-center leading-none">
-            <span class="text-[9px] sm:text-[10px] font-black text-duo-verde">
+          <div v-if="celda.tieneAbono" class="flex flex-col items-center leading-none max-w-full">
+            <span class="text-[8px] sm:text-[10px] font-black text-duo-verde truncate max-w-full">
               +${{ celda.totalAbonado }}
             </span>
             <span class="text-[9px]">🔥</span>
+          </div>
+          <div v-else-if="celda.tieneDesmarcado" class="flex flex-col items-center leading-none">
+            <span class="text-[9px]">↩️</span>
           </div>
           <div v-else class="h-3"></div>
         </button>
@@ -248,12 +259,12 @@ function formatearFechaLegible(fechaIso: string) {
       <div
         v-for="item in transaccionesMostradas"
         :key="item.id"
-        class="tarjeta-duo p-4 flex items-center justify-between gap-3"
+        class="tarjeta-duo p-3.5 sm:p-4 flex items-center justify-between gap-3"
       >
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <!-- Icono / Avatar del usuario -->
           <div
-            class="w-11 h-11 rounded-2xl border-2 border-b-4 flex items-center justify-center text-white font-black text-base flex-shrink-0"
+            class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border-2 border-b-4 flex items-center justify-center text-white font-black text-base flex-shrink-0"
             :style="{
               backgroundColor: item.usuario?.colorAvatar || '#58CC02',
               borderColor: 'rgba(0,0,0,0.2)'
@@ -262,9 +273,9 @@ function formatearFechaLegible(fechaIso: string) {
             {{ item.usuario?.nombre ? item.usuario.nombre.charAt(0).toUpperCase() : 'U' }}
           </div>
 
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-black text-gray-900 dark:text-white">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-black text-gray-900 dark:text-white truncate">
                 {{ item.usuario?.nombre || 'Usuario' }}
               </span>
               <span
@@ -281,7 +292,7 @@ function formatearFechaLegible(fechaIso: string) {
               </span>
             </div>
 
-            <p class="text-xs font-bold text-gray-500 dark:text-duo-oscuro-muted mt-0.5">
+            <p class="text-xs font-bold text-gray-500 dark:text-duo-oscuro-muted mt-0.5 break-words">
               {{ item.nota || 'Ahorro registrado' }}
             </p>
 
@@ -294,7 +305,7 @@ function formatearFechaLegible(fechaIso: string) {
         <!-- Monto -->
         <div
           :class="[
-            'text-right font-black text-lg sm:text-xl',
+            'text-right font-black text-base sm:text-xl flex-shrink-0',
             Number(item.monto) >= 0 ? 'text-duo-verde' : 'text-red-500'
           ]"
         >

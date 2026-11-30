@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { usarTiendaAhorro } from '~/stores/usarTiendaAhorro'
+import { usarTiendaAhorro, type MetaResumen } from '~/stores/usarTiendaAhorro'
 
 const tienda = usarTiendaAhorro()
 
@@ -9,6 +9,8 @@ const moduloActivo = ref<'metas' | 'vacas'>('metas')
 
 const mostrarModalCrearMeta = ref(false)
 const mostrarModalCrearVaca = ref(false)
+const metaParaEliminar = ref<MetaResumen | null>(null)
+const eliminandoMeta = ref(false)
 
 watch(
   () => tienda.usuario?.id,
@@ -31,6 +33,19 @@ function alCrearMeta(id: number) {
 function alCrearVaca(id: number) {
   mostrarModalCrearVaca.value = false
   navigateTo(`/vacas/${id}`)
+}
+
+async function confirmarEliminarMetaInicio() {
+  if (!metaParaEliminar.value) return
+  eliminandoMeta.value = true
+  try {
+    await tienda.eliminarMeta(metaParaEliminar.value.id)
+    metaParaEliminar.value = null
+  } catch (err: any) {
+    alert(err.data?.statusMessage || 'Error al eliminar la meta')
+  } finally {
+    eliminandoMeta.value = false
+  }
 }
 </script>
 
@@ -67,18 +82,18 @@ function alCrearVaca(id: number) {
     <!-- Dashboard para usuarios autenticados -->
     <div v-else class="space-y-6">
       <!-- SELECTOR SUPERIOR ESTILO DUOLINGO: MIS METAS vs LAS VACAS -->
-      <div class="grid grid-cols-2 gap-3 p-1.5 rounded-3xl bg-gray-200/60 dark:bg-duo-oscuro-tarjeta border-2 border-duo-claro-borde dark:border-duo-oscuro-borde">
+      <div class="grid grid-cols-2 gap-2 sm:gap-3 p-1.5 rounded-3xl bg-gray-200/60 dark:bg-duo-oscuro-tarjeta border-2 border-duo-claro-borde dark:border-duo-oscuro-borde">
         <button
           type="button"
           @click="moduloActivo = 'metas'"
           :class="[
-            'py-3.5 rounded-2xl border-2 font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all select-none',
+            'py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 transition-all select-none',
             moduloActivo === 'metas'
               ? 'boton-duo-verde'
               : 'text-gray-600 dark:text-gray-300 border-transparent hover:bg-white/40 dark:hover:bg-duo-oscuro-fondo/40'
           ]"
         >
-          <span class="text-lg">🎯</span>
+          <span class="text-base sm:text-lg">🎯</span>
           <span>Mis Metas</span>
           <span class="text-xs px-2 py-0.5 rounded-full bg-white/20 ml-1 hidden sm:inline-block">
             {{ tienda.metas.length }}
@@ -89,14 +104,14 @@ function alCrearVaca(id: number) {
           type="button"
           @click="moduloActivo = 'vacas'"
           :class="[
-            'py-3.5 rounded-2xl border-2 font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all select-none relative',
+            'py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 transition-all select-none relative',
             moduloActivo === 'vacas'
               ? 'boton-duo-amarillo text-gray-900'
               : 'text-gray-600 dark:text-gray-300 border-transparent hover:bg-white/40 dark:hover:bg-duo-oscuro-fondo/40'
           ]"
         >
-          <span class="text-lg">🥩</span>
-          <span>Las Vacas / Eventos</span>
+          <span class="text-base sm:text-lg">🥩</span>
+          <span class="truncate">Las Vacas</span>
           <span class="text-xs px-2 py-0.5 rounded-full bg-black/10 ml-1 hidden sm:inline-block">
             {{ tienda.vacas.length }}
           </span>
@@ -235,21 +250,32 @@ function alCrearVaca(id: number) {
                     </span>
                   </div>
 
-                  <h4 class="text-lg font-black text-gray-900 dark:text-white group-hover:text-duo-verde transition-colors">
+                  <h4 class="text-lg font-black text-gray-900 dark:text-white group-hover:text-duo-verde transition-colors break-words">
                     {{ meta.titulo }}
                   </h4>
                 </div>
 
-                <div v-if="meta.miembros && meta.miembros.length > 0" class="flex -space-x-2 overflow-hidden">
-                  <div
-                    v-for="m in meta.miembros.slice(0, 3)"
-                    :key="m.id"
-                    class="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-duo-oscuro-tarjeta text-[10px] font-black flex items-center justify-center text-white border"
-                    :style="{ backgroundColor: m.colorAvatar || '#58CC02' }"
-                    :title="m.nombre"
-                  >
-                    {{ m.nombre.charAt(0).toUpperCase() }}
+                <div class="flex items-center gap-2 flex-shrink-0">
+                  <div v-if="meta.miembros && meta.miembros.length > 0" class="flex -space-x-2 overflow-hidden">
+                    <div
+                      v-for="m in meta.miembros.slice(0, 3)"
+                      :key="m.id"
+                      class="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-duo-oscuro-tarjeta text-[10px] font-black flex items-center justify-center text-white border"
+                      :style="{ backgroundColor: m.colorAvatar || '#58CC02' }"
+                      :title="m.nombre"
+                    >
+                      {{ m.nombre.charAt(0).toUpperCase() }}
+                    </div>
                   </div>
+                  <button
+                    v-if="meta.creadorId === tienda.usuario?.id"
+                    type="button"
+                    @click.prevent.stop="metaParaEliminar = meta"
+                    class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex items-center justify-center text-xs text-red-500 hover:bg-red-100 transition-colors"
+                    title="Eliminar meta"
+                  >
+                    🗑️
+                  </button>
                 </div>
               </div>
 
@@ -467,5 +493,42 @@ function alCrearVaca(id: number) {
       @cerrar="mostrarModalCrearVaca = false"
       @creada="alCrearVaca"
     />
+
+    <!-- MODAL ELIMINAR META DESDE INICIO -->
+    <div
+      v-if="metaParaEliminar"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+    >
+      <div class="relative w-full max-w-sm tarjeta-duo p-6 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-3xl bg-red-100 dark:bg-red-950/40 border-2 border-red-400 border-b-[6px] flex items-center justify-center text-3xl">
+          🗑️
+        </div>
+        <div>
+          <h3 class="text-xl font-black text-gray-900 dark:text-white">
+            ¿Eliminar "{{ metaParaEliminar.titulo }}"?
+          </h3>
+          <p class="text-xs font-bold text-gray-400 mt-1">
+            Se eliminarán todos sus cuadritos, hitos e historial de forma permanente.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button
+            type="button"
+            @click="metaParaEliminar = null"
+            class="boton-duo-blanco flex-1 py-3 text-xs"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            @click="confirmarEliminarMetaInicio"
+            :disabled="eliminandoMeta"
+            class="p-3 rounded-2xl bg-red-500 hover:bg-red-600 border-2 border-red-700 border-b-4 active:border-b-2 active:translate-y-1 text-white font-black flex-1 text-xs transition-all"
+          >
+            {{ eliminandoMeta ? 'Eliminando...' : 'Sí, eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

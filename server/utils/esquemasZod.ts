@@ -39,7 +39,8 @@ export const esquemaLogin = z.object({
 })
 
 export const esquemaSubMeta = z.object({
-  titulo: z.string().min(1, 'El título de la etapa es requerido'),
+  id: z.number().int().positive().optional(),
+  titulo: z.string().min(1, 'El título de la etapa es requerido').max(120, 'El título es muy largo'),
   montoObjetivo: z.number().positive('El monto de la etapa debe ser mayor a 0'),
   icono: z.string().default('🎯')
 })
@@ -58,6 +59,22 @@ export const esquemaCrearMeta = z.object({
     .positive('El tope por cuadrito debe ser mayor a 0'),
   esCompartida: z.boolean().default(false),
   submetas: z.array(esquemaSubMeta).optional().default([])
+})
+
+export const esquemaEditarMeta = z.object({
+  titulo: z
+    .string()
+    .min(2, 'El título de la meta debe tener al menos 2 caracteres')
+    .max(150, 'El título es muy largo'),
+  descripcion: z.string().optional().nullable().default(''),
+  montoObjetivo: z
+    .number()
+    .positive('El monto objetivo debe ser mayor a 0'),
+  topeMaximoCelda: z
+    .number()
+    .positive('El tope por cuadrito debe ser mayor a 0'),
+  esCompartida: z.boolean().default(false),
+  submetas: z.array(esquemaSubMeta).optional()
 })
 
 export const esquemaTacharCelda = z.object({

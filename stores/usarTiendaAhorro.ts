@@ -358,6 +358,88 @@ export const usarTiendaAhorro = defineStore('ahorro', {
       }
     },
 
+    async editarMeta(
+      metaId: number,
+      datos: {
+        titulo: string
+        descripcion?: string
+        montoObjetivo: number
+        topeMaximoCelda: number
+        esCompartida?: boolean
+        submetas?: Array<{ id?: number; titulo: string; montoObjetivo: number; icono: string }>
+      }
+    ) {
+      this.estaCargando = true
+      try {
+        const respuesta = await $fetch<{ mensaje: string; id: number }>(`/api/metas/${metaId}`, {
+          method: 'PUT',
+          body: datos
+        })
+        await Promise.all([
+          this.cargarMetas(),
+          this.metaActual?.id === metaId ? this.cargarMeta(metaId) : Promise.resolve()
+        ])
+        return respuesta
+      } catch (err: any) {
+        this.mensajeError = err.data?.statusMessage || err.message || 'Error al editar la meta'
+        throw err
+      } finally {
+        this.estaCargando = false
+      }
+    },
+
+    async eliminarMeta(metaId: number) {
+      this.estaCargando = true
+      try {
+        const respuesta = await $fetch<{ mensaje: string }>(`/api/metas/${metaId}`, {
+          method: 'DELETE'
+        })
+        this.metas = this.metas.filter((m) => m.id !== metaId)
+        if (this.metaActual?.id === metaId) {
+          this.metaActual = null
+        }
+        return respuesta
+      } catch (err: any) {
+        this.mensajeError = err.data?.statusMessage || err.message || 'Error al eliminar la meta'
+        throw err
+      } finally {
+        this.estaCargando = false
+      }
+    },
+
+    async crearSubMeta(metaId: number, datos: { titulo: string; montoObjetivo: number; icono: string }) {
+      const respuesta = await $fetch<{ mensaje: string; submeta: SubMetaInfo }>(`/api/metas/${metaId}/submetas`, {
+        method: 'POST',
+        body: datos
+      })
+      await this.cargarMeta(metaId)
+      return respuesta
+    },
+
+    async editarSubMeta(
+      metaId: number,
+      submetaId: number,
+      datos: { titulo: string; montoObjetivo: number; icono: string }
+    ) {
+      const respuesta = await $fetch<{ mensaje: string; submeta: SubMetaInfo }>(
+        `/api/metas/${metaId}/submetas/${submetaId}`,
+        {
+          method: 'PUT',
+          body: datos
+        }
+      )
+      await this.cargarMeta(metaId)
+      return respuesta
+    },
+
+    async eliminarSubMeta(metaId: number, submetaId: number) {
+      const respuesta = await $fetch<{ mensaje: string }>(`/api/metas/${metaId}/submetas/${submetaId}`, {
+        method: 'DELETE'
+      })
+      await this.cargarMeta(metaId)
+      return respuesta
+    },
+
     async tacharCelda(metaId: number, celdaId: number, nota: string = '') {
       if (!this.metaActual || this.metaActual.id !== metaId) return
 

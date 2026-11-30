@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { usarTiendaAhorro } from '~/stores/usarTiendaAhorro'
+import { ref, computed, watchEffect } from 'vue'
+import { usarTiendaAhorro, type MetaDetalle } from '~/stores/usarTiendaAhorro'
+
+const props = defineProps<{
+  metaEditar?: MetaDetalle | null
+}>()
 
 const emit = defineEmits<{
   (e: 'cerrar'): void
   (e: 'creada', id: number): void
+  (e: 'actualizada', id: number): void
 }>()
 
 const tienda = usarTiendaAhorro()
+const esEdicion = computed(() => !!props.metaEditar)
 
 const titulo = ref('')
 const descripcion = ref('')
@@ -16,6 +22,7 @@ const topeMaximoCelda = ref<number | null>(50)
 const esCompartida = ref(false)
 
 interface ItemSubmetaForm {
+  id?: number
   titulo: string
   montoObjetivo: number
   icono: string
@@ -27,6 +34,25 @@ const submetas = ref<ItemSubmetaForm[]>([
 
 const errorFormulario = ref<string | null>(null)
 const guardando = ref(false)
+
+watchEffect(() => {
+  if (props.metaEditar) {
+    titulo.value = props.metaEditar.titulo
+    descripcion.value = props.metaEditar.descripcion || ''
+    montoObjetivo.value = props.metaEditar.montoObjetivo
+    topeMaximoCelda.value = props.metaEditar.topeMaximoCelda
+    esCompartida.value = props.metaEditar.esCompartida
+    submetas.value =
+      props.metaEditar.submetas && props.metaEditar.submetas.length > 0
+        ? props.metaEditar.submetas.map((sm) => ({
+            id: sm.id,
+            titulo: sm.titulo,
+            montoObjetivo: sm.montoObjetivo,
+            icono: sm.icono || '🎯'
+          }))
+        : [{ titulo: 'Objetivo Principal', montoObjetivo: props.metaEditar.montoObjetivo, icono: '🎯' }]
+  }
+})
 
 function agregarSubmeta() {
   submetas.value.push({
@@ -84,6 +110,7 @@ async function guardarMeta() {
   const submetasValidadas = submetas.value
     .filter((s) => s.titulo.trim().length > 0 && s.montoObjetivo > 0)
     .map((s) => ({
+      ...(s.id ? { id: s.id } : {}),
       titulo: s.titulo.trim(),
       montoObjetivo: Number(s.montoObjetivo),
       icono: s.icono || '🎯'
@@ -91,18 +118,29 @@ async function guardarMeta() {
 
   guardando.value = true
   try {
-    const res = await tienda.crearMeta({
-      titulo: titulo.value.trim(),
-      descripcion: descripcion.value.trim() || undefined,
-      montoObjetivo: Number(montoObjetivo.value),
-      topeMaximoCelda: Number(topeMaximoCelda.value),
-      esCompartida: esCompartida.value,
-      submetas: submetasValidadas.length > 0 ? submetasValidadas : undefined
-    })
-
-    emit('creada', res.id)
+    if (esEdicion.value && props.metaEditar) {
+      const res = await tienda.editarMeta(props.metaEditar.id, {
+        titulo: titulo.value.trim(),
+        descripcion: descripcion.value.trim() || undefined,
+        montoObjetivo: Number(montoObjetivo.value),
+        topeMaximoCelda: Number(topeMaximoCelda.value),
+        esCompartida: esCompartida.value,
+        submetas: submetasValidadas
+      })
+      emit('actualizada', res.id)
+    } else {
+      const res = await tienda.crearMeta({
+        titulo: titulo.value.trim(),
+        descripcion: descripcion.value.trim() || undefined,
+        montoObjetivo: Number(montoObjetivo.value),
+        topeMaximoCelda: Number(topeMaximoCelda.value),
+        esCompartida: esCompartida.value,
+        submetas: submetasValidadas.length > 0 ? submetasValidadas : undefined
+      })
+      emit('creada', res.id)
+    }
   } catch (err: any) {
-    errorFormulario.value = err.data?.statusMessage || err.message || 'Error al crear la meta'
+    errorFormulario.value = err.data?.statusMessage || err.message || (esEdicion.value ? 'Error al actualizar la meta' : 'Error al crear la meta')
   } finally {
     guardando.value = false
   }
@@ -110,8 +148,8 @@ async function guardarMeta() {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-    <div class="relative w-full max-w-lg tarjeta-duo p-6 max-h-[90vh] overflow-y-auto my-8">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div class="relative w-full max-w-lg tarjeta-duo p-4 sm:p-6 max-h-[92vh] overflow-y-auto my-4 sm:my-8">
       <!-- Botón cerrar -->
       <button
         type="button"
@@ -121,18 +159,22 @@ async function guardarMeta() {
         ✕
       </button>
 
-      <div class="mb-5">
-        <span class="text-3xl">🎯</span>
-        <h2 class="text-2xl font-black text-gray-900 dark:text-white mt-1">
-          Crear Nueva Meta
+      <div class="mb-5 pr-10">
+        <span class="text-3xl">{{ esEdicion ? '✏️' : '🎯' }}</span>
+        <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1">
+          {{ esEdicion ? 'Editar Meta de Ahorro' : 'Crear Nueva Meta' }}
         </h2>
         <p class="text-xs font-bold text-gray-400 dark:text-gray-500">
-          Define tu objetivo y generaremos tu tablero de cuadritos gamificado
+          {{
+            esEdicion
+              ? 'Actualiza los datos, hitos o montos. Tus cuadritos ya tachados se mantendrán intactos.'
+              : 'Define tu objetivo y generaremos tu tablero de cuadritos gamificado'
+          }}
         </p>
       </div>
 
-      <!-- BOTÓN PLANTILLA RÁPIDA: EJEMPLO MOTO -->
-      <div class="mb-5 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-duo-amarillo-sombra border-b-4">
+      <!-- BOTÓN PLANTILLA RÁPIDA: EJEMPLO MOTO (Solo en creación) -->
+      <div v-if="!esEdicion" class="mb-5 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-duo-amarillo-sombra border-b-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="text-2xl">⚡</span>
@@ -189,7 +231,7 @@ async function guardarMeta() {
         </div>
 
         <!-- Montos -->
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">
               Monto Total ($ USD) *
@@ -312,7 +354,7 @@ async function guardarMeta() {
             class="boton-duo-verde flex-1 py-3 text-sm flex items-center justify-center gap-2"
           >
             <span v-if="guardando" class="animate-spin">⏳</span>
-            <span>{{ guardando ? 'Generando...' : '¡Crear Tablero!' }}</span>
+            <span>{{ guardando ? 'Guardando...' : esEdicion ? 'Guardar Cambios' : '¡Crear Tablero!' }}</span>
           </button>
         </div>
       </form>

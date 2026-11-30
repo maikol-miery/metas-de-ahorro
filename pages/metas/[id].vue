@@ -19,6 +19,9 @@ const notaAbonoLibre = ref('')
 const procesandoAbonoLibre = ref(false)
 
 const modalInvitar = ref(false)
+const modalEditarMeta = ref(false)
+const modalEliminarMeta = ref(false)
+const eliminandoMeta = ref(false)
 const correoColaborador = ref('')
 const sugerenciasColaborador = ref<Array<{ id: number; nombre: string; nombreUsuario: string | null; correo: string; colorAvatar: string }>>([])
 const errorInvitar = ref<string | null>(null)
@@ -97,6 +100,18 @@ async function enviarInvitacion() {
     procesandoInvitar.value = false
   }
 }
+
+async function confirmarEliminarMeta() {
+  eliminandoMeta.value = true
+  try {
+    await tienda.eliminarMeta(metaId)
+    navigateTo('/')
+  } catch (err: any) {
+    alert(err.data?.statusMessage || 'Error al eliminar la meta')
+  } finally {
+    eliminandoMeta.value = false
+  }
+}
 </script>
 
 <template>
@@ -110,9 +125,9 @@ async function enviarInvitacion() {
         <span>←</span> Volver a mis metas
       </NuxtLink>
 
-      <div class="tarjeta-duo p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+      <div class="tarjeta-duo p-4 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span
                 v-if="tienda.metaActual.esCompartida"
@@ -128,20 +143,20 @@ async function enviarInvitacion() {
               </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mt-1">
+            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mt-1 break-words">
               {{ tienda.metaActual.titulo }}
             </h1>
-            <p v-if="tienda.metaActual.descripcion" class="text-xs sm:text-sm font-bold text-gray-400 mt-1">
+            <p v-if="tienda.metaActual.descripcion" class="text-xs sm:text-sm font-bold text-gray-400 mt-1 break-words">
               {{ tienda.metaActual.descripcion }}
             </p>
           </div>
 
           <!-- Botones de Acción Superior -->
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-wrap flex-shrink-0">
             <button
               type="button"
               @click="modalAbonoLibre = true"
-              class="boton-duo-blanco px-3.5 py-2 text-xs flex items-center gap-1.5"
+              class="boton-duo-blanco px-3 py-2 text-xs flex items-center justify-center gap-1.5"
             >
               <span>⚡</span>
               <span>Abono Libre</span>
@@ -149,10 +164,28 @@ async function enviarInvitacion() {
             <button
               type="button"
               @click="modalInvitar = true"
-              class="boton-duo-azul px-3.5 py-2 text-xs flex items-center gap-1.5"
+              class="boton-duo-azul px-3 py-2 text-xs flex items-center justify-center gap-1.5"
             >
               <span>👥</span>
               <span>Invitar</span>
+            </button>
+            <button
+              v-if="tienda.metaActual.creadorId === tienda.usuario?.id"
+              type="button"
+              @click="modalEditarMeta = true"
+              class="boton-duo-amarillo px-3 py-2 text-xs flex items-center justify-center gap-1.5"
+            >
+              <span>✏️</span>
+              <span>Editar</span>
+            </button>
+            <button
+              v-if="tienda.metaActual.creadorId === tienda.usuario?.id"
+              type="button"
+              @click="modalEliminarMeta = true"
+              class="px-3 py-2 rounded-2xl bg-red-50 dark:bg-red-950/30 border-2 border-red-300 dark:border-red-800 border-b-4 active:border-b-2 active:translate-y-1 text-red-500 font-black text-xs flex items-center justify-center gap-1.5 transition-all"
+            >
+              <span>🗑️</span>
+              <span>Eliminar</span>
             </button>
           </div>
         </div>
@@ -190,9 +223,9 @@ async function enviarInvitacion() {
           </div>
 
           <!-- Miembros colaboradores -->
-          <div v-if="tienda.metaActual.miembros && tienda.metaActual.miembros.length > 0" class="mt-4 pt-3 border-t border-gray-100 dark:border-duo-oscuro-borde flex items-center gap-2">
+          <div v-if="tienda.metaActual.miembros && tienda.metaActual.miembros.length > 0" class="mt-4 pt-3 border-t border-gray-100 dark:border-duo-oscuro-borde flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold text-gray-400">Equipo de ahorro:</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <div
                 v-for="m in tienda.metaActual.miembros"
                 :key="m.id"
@@ -219,13 +252,13 @@ async function enviarInvitacion() {
         type="button"
         @click="tabActiva = 'tablero'"
         :class="[
-          'py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all select-none',
+          'py-2.5 sm:py-3 px-2 rounded-2xl border-2 font-black text-[11px] sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all select-none',
           tabActiva === 'tablero'
             ? 'boton-duo-verde'
             : 'boton-duo-blanco'
         ]"
       >
-        <span>🟩</span>
+        <span class="text-base sm:text-sm">🟩</span>
         <span>El Tablero</span>
       </button>
 
@@ -233,13 +266,13 @@ async function enviarInvitacion() {
         type="button"
         @click="tabActiva = 'camino'"
         :class="[
-          'py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all select-none',
+          'py-2.5 sm:py-3 px-2 rounded-2xl border-2 font-black text-[11px] sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all select-none',
           tabActiva === 'camino'
             ? 'boton-duo-amarillo'
             : 'boton-duo-blanco'
         ]"
       >
-        <span>🗺️</span>
+        <span class="text-base sm:text-sm">🗺️</span>
         <span>El Camino</span>
       </button>
 
@@ -247,30 +280,30 @@ async function enviarInvitacion() {
         type="button"
         @click="tabActiva = 'calendario'"
         :class="[
-          'py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all select-none',
+          'py-2.5 sm:py-3 px-2 rounded-2xl border-2 font-black text-[11px] sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all select-none',
           tabActiva === 'calendario'
             ? 'boton-duo-azul'
             : 'boton-duo-blanco'
         ]"
       >
-        <span>📅</span>
+        <span class="text-base sm:text-sm">📅</span>
         <span>Calendario</span>
       </button>
     </div>
 
     <!-- TAB 1: EL TABLERO (CUADRÍCULA DE CUADRITOS 3D) -->
     <div v-if="tabActiva === 'tablero'" class="space-y-4">
-      <div class="flex items-center justify-between px-1">
+      <div class="flex items-center justify-between gap-2 px-1">
         <p class="text-xs font-black text-gray-500 dark:text-gray-400">
           Toca un cuadrito cuando cobres tu quincena para guardarlo
         </p>
-        <span class="text-xs font-black text-duo-verde">
+        <span class="text-xs font-black text-duo-verde flex-shrink-0">
           {{ tienda.metaActual.celdas.filter(c => c.estaTachada).length }} / {{ tienda.metaActual.celdas.length }} listos
         </span>
       </div>
 
-      <!-- Cuadrícula Responsiva: 4 columnas en móvil, 6 en desktop -->
-      <div class="grid grid-cols-4 sm:grid-cols-6 gap-2.5 sm:gap-3">
+      <!-- Cuadrícula Responsiva: 3 columnas en móvil, 5 en tablet, 6 en desktop -->
+      <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5 sm:gap-3">
         <CuadritoAhorro
           v-for="celda in tienda.metaActual.celdas"
           :key="celda.id"
@@ -285,6 +318,8 @@ async function enviarInvitacion() {
       <CaminoSubMetas
         :submetas="tienda.metaActual.submetas"
         :totalAhorrado="tienda.metaActual.totalAhorrado"
+        :metaId="metaId"
+        :puedeEditar="true"
       />
     </div>
 
@@ -367,8 +402,21 @@ async function enviarInvitacion() {
               ¿Desmarcar cuadrito de ${{ celdaSeleccionada.monto }}?
             </h3>
             <p class="text-xs font-bold text-gray-400 mt-1">
-              Usa esta opción si marcaste este cuadro por error. Se restará del total ahorrado.
+              Se restará del total ahorrado y quedará registrado en el calendario.
             </p>
+          </div>
+
+          <div>
+            <label class="block text-left text-xs font-black uppercase text-gray-500 mb-1">
+              Motivo del desmarcado (Opcional)
+            </label>
+            <input
+              v-model="notaAbonoCuadrito"
+              type="text"
+              maxlength="250"
+              placeholder="Ej. Tuve un imprevisto, marcado por error..."
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-duo-claro-borde dark:border-duo-oscuro-borde bg-gray-50 dark:bg-duo-oscuro-fondo font-bold text-xs text-gray-900 dark:text-white focus:outline-none focus:border-red-400"
+            />
           </div>
 
           <div class="flex items-center gap-2 pt-2">
@@ -569,6 +617,51 @@ async function enviarInvitacion() {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL 4: EDITAR META -->
+    <ModalCrearMeta
+      v-if="modalEditarMeta"
+      :metaEditar="tienda.metaActual"
+      @cerrar="modalEditarMeta = false"
+      @actualizada="modalEditarMeta = false"
+    />
+
+    <!-- MODAL 5: CONFIRMAR ELIMINAR META -->
+    <div
+      v-if="modalEliminarMeta"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+    >
+      <div class="relative w-full max-w-sm tarjeta-duo p-6 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-3xl bg-red-100 dark:bg-red-950/40 border-2 border-red-400 border-b-[6px] flex items-center justify-center text-3xl">
+          🗑️
+        </div>
+        <div>
+          <h3 class="text-xl font-black text-gray-900 dark:text-white">
+            ¿Eliminar esta meta?
+          </h3>
+          <p class="text-xs font-bold text-gray-400 mt-1">
+            Se borrarán "{{ tienda.metaActual.titulo }}", sus cuadritos, submetas e historial de forma permanente.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button
+            type="button"
+            @click="modalEliminarMeta = false"
+            class="boton-duo-blanco flex-1 py-3 text-xs"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            @click="confirmarEliminarMeta"
+            :disabled="eliminandoMeta"
+            class="p-3 rounded-2xl bg-red-500 hover:bg-red-600 border-2 border-red-700 border-b-4 active:border-b-2 active:translate-y-1 text-white font-black flex-1 text-xs transition-all"
+          >
+            {{ eliminandoMeta ? 'Eliminando...' : 'Sí, eliminar' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

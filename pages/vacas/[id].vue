@@ -106,9 +106,9 @@ function formatearFechaHora(fechaIso: string | null) {
       </NuxtLink>
 
       <!-- CABECERA PRINCIPAL DE LA VACA -->
-      <div class="tarjeta-duo p-6">
+      <div class="tarjeta-duo p-4 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-duo-amarillo-sombra text-amber-900 dark:text-amber-300 text-xs font-black flex items-center gap-1">
                 <span>🥩</span> Evento / La Vaca
@@ -127,7 +127,7 @@ function formatearFechaHora(fechaIso: string | null) {
               </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mt-1">
+            <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mt-1 break-words">
               {{ tienda.vacaActual.titulo }}
             </h1>
             <p v-if="tienda.vacaActual.descripcion" class="text-xs sm:text-sm font-bold text-gray-400 mt-0.5">

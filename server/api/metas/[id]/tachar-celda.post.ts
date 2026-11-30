@@ -88,13 +88,14 @@ export default defineEventHandler(async (event) => {
     await celda.save()
 
     // Registrar desmarcado en historial
+    const notaLimpia = nota?.trim()
     await HistorialAbono.create({
       metaId,
       usuarioId: sesion.id,
       celdaId: celda.id,
       monto: -celda.monto,
       tipo: 'cuadrito_desmarcado',
-      nota: nota || `Cuadrito de $${celda.monto} desmarcado`,
+      nota: notaLimpia || `Cuadrito de $${celda.monto} desmarcado`,
       fechaAbono: new Date()
     })
 
