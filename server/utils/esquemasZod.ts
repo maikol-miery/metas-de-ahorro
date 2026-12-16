@@ -176,3 +176,113 @@ export const esquemaVerificarPagoVaca = z.object({
   accion: z.enum(['verificar', 'rechazar']),
   motivoRechazo: z.string().optional().default('')
 })
+
+// ==========================================
+// ESQUEMAS MÓDULO FINANZAS PERSONALES
+// ==========================================
+
+export const esquemaActualizarTasa = z.object({
+  valorBsPorUsd: z.number().positive('La tasa BCV debe ser mayor a 0'),
+  fuente: z.string().max(50).optional().default('Manual')
+})
+
+export const esquemaCrearCuentaFinanza = z.object({
+  nombre: z.string().min(2, 'El nombre de la cuenta debe tener al menos 2 caracteres').max(120),
+  proposito: z.string().max(150).optional().nullable().default(''),
+  moneda: z.enum(['VES', 'USD', 'USDT']).default('VES'),
+  saldoActual: z.number().default(0),
+  icono: z.string().max(50).optional().default('🏦'),
+  color: z.string().max(50).optional().default('#90AD2E'),
+  esPrincipal: z.boolean().optional().default(false)
+})
+
+export const esquemaEditarCuentaFinanza = z.object({
+  nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(120).optional(),
+  proposito: z.string().max(150).optional().nullable(),
+  moneda: z.enum(['VES', 'USD', 'USDT']).optional(),
+  saldoActual: z.number().optional(),
+  icono: z.string().max(50).optional(),
+  color: z.string().max(50).optional(),
+  esPrincipal: z.boolean().optional(),
+  activa: z.boolean().optional()
+})
+
+export const esquemaCrearCategoriaFinanza = z.object({
+  nombre: z.string().min(2, 'El nombre de la categoría debe tener al menos 2 caracteres').max(100),
+  icono: z.string().max(50).optional().default('🏷️'),
+  color: z.string().max(50).optional().default('#3B82F6'),
+  tipo: z.enum(['ingreso', 'gasto'])
+})
+
+export const esquemaEditarCategoriaFinanza = z.object({
+  nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(100).optional(),
+  icono: z.string().max(50).optional(),
+  color: z.string().max(50).optional(),
+  tipo: z.enum(['ingreso', 'gasto']).optional(),
+  activa: z.boolean().optional()
+})
+
+export const esquemaCrearIngresoFijo = z.object({
+  cuentaId: z.number().int().positive('Selecciona una cuenta destino'),
+  categoriaId: z.number().int().positive().optional().nullable(),
+  titulo: z.string().min(2, 'El título del ingreso fijo es requerido').max(150),
+  montoEsperado: z.number().positive('El monto esperado debe ser mayor a 0'),
+  moneda: z.enum(['VES', 'USD']).default('USD'),
+  frecuencia: z.enum(['semanal', 'quincenal', 'mensual']).default('quincenal'),
+  diaEsperado: z.number().int().min(1).max(31).default(15)
+})
+
+export const esquemaConfirmarCobro = z.object({
+  montoRecibido: z.number().positive('El monto recibido debe ser mayor a 0').optional(),
+  fechaRecibida: z.string().optional(),
+  cuentaId: z.number().int().positive().optional(),
+  nota: z.string().max(255).optional()
+})
+
+export const esquemaCrearEgresoFijo = z.object({
+  cuentaId: z.number().int().positive('Selecciona la cuenta donde se descuenta'),
+  categoriaId: z.number().int().positive().optional().nullable(),
+  titulo: z.string().min(2, 'El título del egreso fijo es requerido').max(150),
+  montoEstimado: z.number().positive('El monto estimado debe ser mayor a 0'),
+  moneda: z.enum(['VES', 'USD']).default('VES'),
+  diaEsperado: z.number().int().min(1).max(31).default(1)
+})
+
+export const esquemaConfirmarPagoEgreso = z.object({
+  montoPagado: z.number().positive('El monto pagado debe ser mayor a 0').optional(),
+  fechaPagada: z.string().optional(),
+  cuentaId: z.number().int().positive().optional(),
+  nota: z.string().max(255).optional()
+})
+
+export const esquemaCrearMovimientoFinanza = z
+  .object({
+    cuentaId: z.number().int().positive('Selecciona una cuenta'),
+    cuentaDestinoId: z.number().int().positive().optional().nullable(),
+    categoriaId: z.number().int().positive().optional().nullable(),
+    tipo: z.enum(['ingreso', 'gasto', 'transferencia']),
+    montoOriginal: z.number().positive('El monto debe ser mayor a 0'),
+    monedaOriginal: z.enum(['VES', 'USD', 'USDT']),
+    descripcion: z.string().min(1, 'Ingresa una descripción').max(255),
+    referencia: z.string().max(100).optional().nullable(),
+    banco: z.string().max(120).optional().nullable(),
+    comprobanteUrl: z.string().optional().nullable(),
+    fechaMovimiento: z.string().optional()
+  })
+  .superRefine((datos, ctx) => {
+    if (datos.tipo === 'transferencia') {
+      if (!datos.cuentaDestinoId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['cuentaDestinoId'],
+          message: 'Debes seleccionar la cuenta destino para la transferencia'
+        })
+      } else if (datos.cuentaDestinoId === datos.cuentaId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['cuentaDestinoId'],
+          message: 'La cuenta origen y la cuenta destino deben ser distintas'
+        })
+      }
+    }
+  })

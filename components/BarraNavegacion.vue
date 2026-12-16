@@ -4,6 +4,11 @@ import { usarTiendaAhorro } from '~/stores/usarTiendaAhorro'
 
 const tienda = usarTiendaAhorro()
 const modoColor = useColorMode()
+const route = useRoute()
+
+const esRutaFinanzas = computed(() => route.path.startsWith('/finanzas'))
+const esRutaVacas = computed(() => route.path.startsWith('/vacas') || (route.path === '/' && route.query.vista === 'vacas'))
+const esRutaMetas = computed(() => !esRutaFinanzas.value && !esRutaVacas.value && (route.path === '/' || route.path.startsWith('/metas')))
 
 const esModoOscuro = computed({
   get: () => modoColor.value === 'dark',
@@ -37,6 +42,51 @@ async function cerrarSesion() {
           </span>
         </div>
       </NuxtLink>
+
+      <!-- Navegación Principal Desktop (Mis Metas, Las Vacas, Finanzas) -->
+      <nav
+        v-if="tienda.usuario"
+        class="hidden md:flex items-center gap-1.5 bg-gray-100/80 dark:bg-duo-oscuro-tarjeta p-1 rounded-2xl border-2 border-duo-claro-borde dark:border-duo-oscuro-borde"
+      >
+        <NuxtLink
+          to="/"
+          :class="[
+            'px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all',
+            esRutaMetas
+              ? 'bg-matcha-verde text-white border-b-2 border-matcha-verde-sombra shadow-sm'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-duo-oscuro-fondo/60'
+          ]"
+        >
+          <span>🎯</span>
+          <span>Mis Metas</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/?vista=vacas"
+          :class="[
+            'px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all',
+            esRutaVacas
+              ? 'bg-duo-amarillo text-gray-900 border-b-2 border-duo-amarillo-sombra shadow-sm'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-duo-oscuro-fondo/60'
+          ]"
+        >
+          <span>🥩</span>
+          <span>Las Vacas</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/finanzas"
+          :class="[
+            'px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all',
+            esRutaFinanzas
+              ? 'bg-duo-azul text-white border-b-2 border-duo-azul-sombra shadow-sm'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-duo-oscuro-fondo/60'
+          ]"
+        >
+          <span>💰</span>
+          <span>Finanzas</span>
+        </NuxtLink>
+      </nav>
 
       <!-- Controles de la barra derecha -->
       <div class="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
@@ -83,5 +133,52 @@ async function cerrarSesion() {
         </div>
       </div>
     </div>
+
+    <!-- Barra de Navegación Rápida Móvil (Mis Metas / Las Vacas / Finanzas) -->
+    <nav
+      v-if="tienda.usuario"
+      class="md:hidden border-t border-duo-claro-borde dark:border-duo-oscuro-borde bg-white/95 dark:bg-duo-oscuro-fondo/95 px-3 py-1.5"
+    >
+      <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto">
+        <NuxtLink
+          to="/"
+          :class="[
+            'py-1.5 px-2 rounded-xl text-[11px] font-black flex items-center justify-center gap-1 transition-all',
+            esRutaMetas
+              ? 'bg-matcha-verde text-white border-b-2 border-matcha-verde-sombra'
+              : 'bg-gray-100 dark:bg-duo-oscuro-tarjeta text-gray-600 dark:text-gray-300'
+          ]"
+        >
+          <span>🎯</span>
+          <span>Mis Metas</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/?vista=vacas"
+          :class="[
+            'py-1.5 px-2 rounded-xl text-[11px] font-black flex items-center justify-center gap-1 transition-all',
+            esRutaVacas
+              ? 'bg-duo-amarillo text-gray-900 border-b-2 border-duo-amarillo-sombra'
+              : 'bg-gray-100 dark:bg-duo-oscuro-tarjeta text-gray-600 dark:text-gray-300'
+          ]"
+        >
+          <span>🥩</span>
+          <span>Las Vacas</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/finanzas"
+          :class="[
+            'py-1.5 px-2 rounded-xl text-[11px] font-black flex items-center justify-center gap-1 transition-all',
+            esRutaFinanzas
+              ? 'bg-duo-azul text-white border-b-2 border-duo-azul-sombra'
+              : 'bg-gray-100 dark:bg-duo-oscuro-tarjeta text-gray-600 dark:text-gray-300'
+          ]"
+        >
+          <span>💰</span>
+          <span>Finanzas</span>
+        </NuxtLink>
+      </div>
+    </nav>
   </header>
 </template>

@@ -3,9 +3,17 @@ import { ref, watch } from 'vue'
 import { usarTiendaAhorro, type MetaResumen } from '~/stores/usarTiendaAhorro'
 
 const tienda = usarTiendaAhorro()
+const route = useRoute()
 
 // Selector de vista principal: 'metas' vs 'vacas'
-const moduloActivo = ref<'metas' | 'vacas'>('metas')
+const moduloActivo = ref<'metas' | 'vacas'>(route.query.vista === 'vacas' ? 'vacas' : 'metas')
+
+watch(
+  () => route.query.vista,
+  (nuevaVista) => {
+    moduloActivo.value = nuevaVista === 'vacas' ? 'vacas' : 'metas'
+  }
+)
 
 const mostrarModalCrearMeta = ref(false)
 const mostrarModalCrearVaca = ref(false)

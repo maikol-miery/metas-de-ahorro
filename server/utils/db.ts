@@ -82,6 +82,8 @@ export async function sincronizarBD() {
         }
 
         await agregarColumnaSiNoExiste('usuarios', 'nombreUsuario', 'VARCHAR(50)')
+        await agregarColumnaSiNoExiste('usuarios', 'telegramChatId', 'VARCHAR(80)')
+        await agregarColumnaSiNoExiste('usuarios', 'codigoVinculacionTelegram', 'VARCHAR(32)')
         await agregarColumnaSiNoExiste('miembros_meta', 'correoInvitado', 'VARCHAR(150)')
         await agregarColumnaSiNoExiste('miembros_meta', 'nombreInvitado', 'VARCHAR(120)')
         await agregarColumnaSiNoExiste('participantes_vaca', 'nombreUsuario', 'VARCHAR(50)')
@@ -89,6 +91,9 @@ export async function sincronizarBD() {
 
         try {
           await bd.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_nombre_usuario ON usuarios(nombreUsuario);')
+        } catch {}
+        try {
+          await bd.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_telegram_chat_id ON usuarios(telegramChatId);')
         } catch {}
       }
 
