@@ -357,6 +357,14 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
       return res
     },
 
+    async eliminarMovimiento(id: number) {
+      const res = await $fetch<{ mensaje: string }>(`/api/finanzas/movimientos/${id}`, {
+        method: 'DELETE'
+      })
+      await Promise.all([this.cargarResumen(), this.cargarMovimientos()])
+      return res
+    },
+
     // Ingresos y Egresos Fijos
     async crearIngresoFijo(datos: {
       cuentaId: number

@@ -29,10 +29,10 @@ async function cerrarSesion() {
   <header class="sticky top-0 z-40 w-full bg-white/90 dark:bg-duo-oscuro-fondo/90 backdrop-blur-md border-b-2 border-duo-claro-borde dark:border-duo-oscuro-borde transition-colors">
     <div class="max-w-5xl mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
       <!-- Logo y Título -->
-      <NuxtLink to="/" class="flex items-center gap-2 sm:gap-3 group min-w-0">
+      <NuxtLink to="/" class="flex items-center gap-1.5 sm:gap-3 group min-w-0">
         <LogoMatcha tamano="md" variante="verde" class="shadow-sm group-hover:scale-105 flex-shrink-0" />
-        <div class="min-w-0">
-          <span class="text-lg sm:text-xl font-black tracking-tight text-gray-900 dark:text-white flex items-center gap-0.5 truncate">
+        <div class="min-w-0 hidden xs:block sm:block">
+          <span class="text-sm sm:text-xl font-black tracking-tight text-gray-900 dark:text-white flex items-center gap-0.5 truncate">
             Metas<span class="text-matcha-verde">Ahorro</span>
           </span>
           <span class="hidden sm:block text-[10px] font-bold tracking-wider uppercase text-gray-400 dark:text-duo-oscuro-muted -mt-1">

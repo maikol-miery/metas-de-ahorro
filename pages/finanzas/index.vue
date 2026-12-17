@@ -152,6 +152,16 @@ async function confirmarEgresoProgramado(pago: PagoEgresoProgramadoInfo) {
   }
 }
 
+async function borrarMovimiento(movId: number, descripcion: string) {
+  if (!confirm(`¿Eliminar "${descripcion}"?\nSe revertirá automáticamente el saldo en tu cuenta.`)) return
+  try {
+    await tiendaFinanzas.eliminarMovimiento(movId)
+    await aplicarFiltrosHistorial()
+  } catch (err: any) {
+    alert(err.data?.statusMessage || 'No se pudo eliminar el movimiento')
+  }
+}
+
 function formatearMoneda(valor: number, moneda: string) {
   const num = Number(valor || 0).toLocaleString('es-VE', {
     minimumFractionDigits: 2,
@@ -815,23 +825,33 @@ function formatearFechaHora(fechaIso: string) {
               </div>
             </div>
 
-            <!-- Montos congelados -->
-            <div class="text-right flex-shrink-0">
-              <div
-                :class="[
-                  'font-black text-sm sm:text-base',
-                  mov.tipo === 'ingreso'
-                    ? 'text-matcha-verde'
-                    : mov.tipo === 'gasto'
-                      ? 'text-duo-rojo'
-                      : 'text-duo-azul'
-                ]"
+            <!-- Montos congelados y eliminar -->
+            <div class="text-right flex-shrink-0 flex flex-col items-end gap-1">
+              <div>
+                <div
+                  :class="[
+                    'font-black text-sm sm:text-base',
+                    mov.tipo === 'ingreso'
+                      ? 'text-matcha-verde'
+                      : mov.tipo === 'gasto'
+                        ? 'text-duo-rojo'
+                        : 'text-duo-azul'
+                  ]"
+                >
+                  {{ mov.tipo === 'ingreso' ? '+' : mov.tipo === 'gasto' ? '-' : '⇄ ' }}{{ formatearMoneda(mov.montoUsd, 'USD') }}
+                </div>
+                <div class="text-[11px] font-bold text-gray-400">
+                  Bs. {{ Number(mov.montoVes).toFixed(2) }}
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="borrarMovimiento(mov.id, mov.descripcion)"
+                class="px-2 py-0.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-[10px] font-black text-red-500 hover:bg-red-100 transition-colors"
+                title="Eliminar movimiento y revertir saldo"
               >
-                {{ mov.tipo === 'ingreso' ? '+' : mov.tipo === 'gasto' ? '-' : '⇄ ' }}{{ formatearMoneda(mov.montoUsd, 'USD') }}
-              </div>
-              <div class="text-[11px] font-bold text-gray-400">
-                Bs. {{ Number(mov.montoVes).toFixed(2) }}
-              </div>
+                🗑️ Eliminar
+              </button>
             </div>
           </div>
         </div>
