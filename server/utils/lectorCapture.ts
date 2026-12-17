@@ -64,10 +64,9 @@ Devuelve ÚNICAMENTE un objeto JSON válido sin texto adicional ni bloques markd
 }`
 
   const modelos = [
-    'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
-    'gemini-flash-lite-latest',
-    'gemini-flash-latest'
+    'gemini-3.5-flash-lite',
+    'gemini-3-flash-preview'
   ]
   let ultimoError: unknown = null
 
