@@ -1258,6 +1258,80 @@ MovimientoFinanza.init(
   }
 )
 
+// 19. Modelo ItemCompraPendiente (Lista de compras pendientes por usuario)
+export class ItemCompraPendiente extends Model {
+  declare id: number
+  declare usuarioId: number
+  declare categoriaId: number | null
+  declare titulo: string
+  declare precioEstimado: number | null
+  declare moneda: 'USD' | 'VES'
+  declare prioridad: 'alta' | 'media' | 'baja'
+  declare nota: string | null
+  declare estado: 'pendiente' | 'comprado'
+  declare fechaComprado: Date | null
+  declare createdAt: Date
+  declare updatedAt: Date
+}
+
+ItemCompraPendiente.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true
+    },
+    usuarioId: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    },
+    categoriaId: {
+      type: DataTypes.INTEGER,
+      allowNull: true
+    },
+    titulo: {
+      type: DataTypes.STRING(150),
+      allowNull: false
+    },
+    precioEstimado: {
+      type: DataTypes.DECIMAL(14, 2),
+      allowNull: true,
+      get() {
+        const val = this.getDataValue('precioEstimado')
+        return val === null ? null : parseFloat(val)
+      }
+    },
+    moneda: {
+      type: DataTypes.ENUM('USD', 'VES'),
+      allowNull: false,
+      defaultValue: 'USD'
+    },
+    prioridad: {
+      type: DataTypes.ENUM('alta', 'media', 'baja'),
+      allowNull: false,
+      defaultValue: 'media'
+    },
+    nota: {
+      type: DataTypes.STRING(255),
+      allowNull: true
+    },
+    estado: {
+      type: DataTypes.ENUM('pendiente', 'comprado'),
+      allowNull: false,
+      defaultValue: 'pendiente'
+    },
+    fechaComprado: {
+      type: DataTypes.DATE,
+      allowNull: true
+    }
+  },
+  {
+    sequelize: bd,
+    tableName: 'items_compra_pendiente',
+    timestamps: true
+  }
+)
+
 // Relaciones Módulo Finanzas Personales
 Usuario.hasMany(CuentaFinanza, { foreignKey: 'usuarioId', as: 'cuentasFinanza' })
 CuentaFinanza.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'usuario' })
@@ -1289,6 +1363,10 @@ MovimientoFinanza.belongsTo(CuentaFinanza, { foreignKey: 'cuentaId', as: 'cuenta
 MovimientoFinanza.belongsTo(CuentaFinanza, { foreignKey: 'cuentaDestinoId', as: 'cuentaDestino' })
 MovimientoFinanza.belongsTo(CategoriaFinanza, { foreignKey: 'categoriaId', as: 'categoria' })
 
+Usuario.hasMany(ItemCompraPendiente, { foreignKey: 'usuarioId', as: 'comprasPendientes' })
+ItemCompraPendiente.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'usuario' })
+ItemCompraPendiente.belongsTo(CategoriaFinanza, { foreignKey: 'categoriaId', as: 'categoria' })
+
 // Sincronización inicial
 sincronizarBD()
 
@@ -1311,5 +1389,6 @@ export default {
   EgresoFijo,
   PagoEgresoProgramado,
   MovimientoFinanza,
+  ItemCompraPendiente,
   sincronizarBD
 }

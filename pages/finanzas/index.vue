@@ -12,9 +12,13 @@ import ModalCategoriasFinanza from '~/components/finanzas/ModalCategoriasFinanza
 import ModalMovimientoFinanza from '~/components/finanzas/ModalMovimientoFinanza.vue'
 import ModalFijosFinanza from '~/components/finanzas/ModalFijosFinanza.vue'
 import ModalTelegramFinanza from '~/components/finanzas/ModalTelegramFinanza.vue'
+import TabCategoriasFinanza from '~/components/finanzas/TabCategoriasFinanza.vue'
+import TabComprasFinanza from '~/components/finanzas/TabComprasFinanza.vue'
 
 const tiendaUsuario = usarTiendaAhorro()
 const tiendaFinanzas = usarTiendaFinanzas()
+
+const tabActiva = ref<'cuentas' | 'categorias' | 'compras' | 'historial'>('cuentas')
 
 // Modales
 const mostrarModalCuenta = ref(false)
@@ -40,6 +44,7 @@ const filtroOrigen = ref<string>('')
 async function cargarTodo() {
   await Promise.all([
     tiendaFinanzas.cargarResumen(),
+    tiendaFinanzas.cargarCompras(),
     aplicarFiltrosHistorial()
   ])
 }
@@ -294,8 +299,69 @@ function formatearFechaHora(fechaIso: string) {
         </div>
       </section>
 
-      <!-- 2. ACCIONES RÁPIDAS 3D ESTILO DUOLINGO -->
-      <section class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+      <!-- NAVEGACIÓN INTERNA EN 4 PESTAÑAS 3D -->
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          @click="tabActiva = 'cuentas'"
+          :class="[
+            'py-2.5 px-1.5 sm:px-3 rounded-2xl border-2 font-black text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 border-b-4 active:border-b-0 active:translate-y-1 transition-all',
+            tabActiva === 'cuentas' ? 'boton-duo-verde' : 'boton-duo-blanco'
+          ]"
+        >
+          <span class="text-sm">💳</span>
+          <span>Cuentas</span>
+        </button>
+
+        <button
+          type="button"
+          @click="tabActiva = 'categorias'"
+          :class="[
+            'py-2.5 px-1.5 sm:px-3 rounded-2xl border-2 font-black text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 border-b-4 active:border-b-0 active:translate-y-1 transition-all',
+            tabActiva === 'categorias' ? 'boton-duo-amarillo' : 'boton-duo-blanco'
+          ]"
+        >
+          <span class="text-sm">📊</span>
+          <span>Categorías</span>
+        </button>
+
+        <button
+          type="button"
+          @click="tabActiva = 'compras'"
+          :class="[
+            'relative py-2.5 px-1.5 sm:px-3 rounded-2xl border-2 font-black text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 border-b-4 active:border-b-0 active:translate-y-1 transition-all',
+            tabActiva === 'compras' ? 'boton-duo-azul' : 'boton-duo-blanco'
+          ]"
+        >
+          <span class="text-sm">🛒</span>
+          <span>Compras</span>
+          <span
+            v-if="tiendaFinanzas.comprasResumen.cantidadPendientes > 0"
+            class="px-1.5 py-0.2 rounded-full bg-duo-amarillo text-gray-900 text-[9px] font-black absolute -top-1.5 -right-1 sm:static"
+          >
+            {{ tiendaFinanzas.comprasResumen.cantidadPendientes }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          @click="tabActiva = 'historial'"
+          :class="[
+            'py-2.5 px-1.5 sm:px-3 rounded-2xl border-2 font-black text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 border-b-4 active:border-b-0 active:translate-y-1 transition-all',
+            tabActiva === 'historial' ? 'boton-duo-verde' : 'boton-duo-blanco'
+          ]"
+        >
+          <span class="text-sm">📜</span>
+          <span>Historial</span>
+        </button>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 1: CUENTAS, PENDIENTES Y ACCIONES      -->
+      <!-- ========================================== -->
+      <div v-if="tabActiva === 'cuentas'" class="space-y-6">
+        <!-- 2. ACCIONES RÁPIDAS 3D ESTILO DUOLINGO -->
+        <section class="grid grid-cols-3 sm:grid-cols-6 gap-2">
         <button
           type="button"
           @click="abrirMovimiento('ingreso')"
@@ -407,44 +473,60 @@ function formatearFechaHora(fechaIso: string) {
           </div>
         </div>
 
-        <!-- Grid / Carrusel de Billeteras -->
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Grid de Billeteras en 2 columnas -->
+        <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <div
             v-for="cta in tiendaFinanzas.cuentas"
             :key="cta.id"
-            class="tarjeta-duo p-4 flex flex-col justify-between gap-3"
+            class="tarjeta-duo p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-w-0"
           >
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-start justify-between gap-1.5">
+              <div class="flex items-center gap-2 min-w-0">
                 <div
-                  class="w-11 h-11 rounded-2xl border-2 border-b-4 flex items-center justify-center text-xl text-white flex-shrink-0"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl border-2 border-b-4 flex items-center justify-center text-base sm:text-lg text-white flex-shrink-0"
                   :style="{ backgroundColor: cta.color || '#90AD2E', borderColor: 'rgba(0,0,0,0.2)' }"
                 >
                   {{ cta.icono }}
                 </div>
                 <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">
+                  <div class="flex items-center gap-1">
+                    <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white truncate">
                       {{ cta.nombre }}
                     </h3>
                     <span
                       v-if="cta.esPrincipal"
-                      class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-duo-naranja text-[10px] font-black"
+                      class="text-duo-naranja text-[10px] font-black flex-shrink-0"
+                      title="Cuenta principal"
                     >
                       ★
                     </span>
                   </div>
-                  <p v-if="cta.proposito" class="text-[11px] font-bold text-gray-400 truncate">
+                  <p v-if="cta.proposito" class="text-[10px] font-bold text-gray-400 truncate">
                     {{ cta.proposito }}
                   </p>
                 </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-duo-claro-borde/60 dark:border-duo-oscuro-borde flex items-end justify-between gap-1">
+              <div class="min-w-0">
+                <span class="text-sm sm:text-lg font-black text-gray-900 dark:text-white block leading-tight truncate">
+                  {{ formatearMoneda(cta.saldoActual, cta.moneda) }}
+                </span>
+                <span class="text-[10px] sm:text-[11px] font-extrabold text-matcha-verde block truncate">
+                  {{
+                    cta.moneda === 'VES'
+                      ? `≈ ${formatearMoneda(cta.equivalenteUsdHoy, 'USD')}`
+                      : `≈ ${formatearMoneda(cta.equivalenteVesHoy, 'VES')}`
+                  }}
+                </span>
               </div>
 
               <div class="flex items-center gap-1 flex-shrink-0">
                 <button
                   type="button"
                   @click="abrirEditarCuenta(cta)"
-                  class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-duo-oscuro-fondo border border-duo-claro-borde dark:border-duo-oscuro-borde text-xs hover:border-duo-azul"
+                  class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gray-100 dark:bg-duo-oscuro-fondo border border-duo-claro-borde dark:border-duo-oscuro-borde text-[10px] hover:border-duo-azul"
                   title="Editar cuenta"
                 >
                   ✏️
@@ -452,33 +534,37 @@ function formatearFechaHora(fechaIso: string) {
                 <button
                   type="button"
                   @click="eliminarCuenta(cta)"
-                  class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-500"
+                  class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-[10px] text-red-500"
                   title="Archivar o eliminar"
                 >
                   🗑️
                 </button>
               </div>
             </div>
-
-            <div class="pt-2 border-t border-duo-claro-borde/60 dark:border-duo-oscuro-borde flex items-baseline justify-between gap-2">
-              <div>
-                <span class="text-lg sm:text-xl font-black text-gray-900 dark:text-white block leading-tight">
-                  {{ formatearMoneda(cta.saldoActual, cta.moneda) }}
-                </span>
-                <span class="text-[11px] font-extrabold text-matcha-verde">
-                  {{
-                    cta.moneda === 'VES'
-                      ? `≈ ${formatearMoneda(cta.equivalenteUsdHoy, 'USD')} hoy`
-                      : `≈ ${formatearMoneda(cta.equivalenteVesHoy, 'VES')} hoy`
-                  }}
-                </span>
-              </div>
-              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-gray-100 dark:bg-duo-oscuro-fondo text-gray-500">
-                {{ cta.moneda }}
-              </span>
-            </div>
           </div>
         </div>
+      </section>
+
+      <!-- Acceso rápido a compras pendientes cuando hay pendientes -->
+      <section
+        v-if="tiendaFinanzas.comprasResumen.cantidadPendientes > 0"
+        class="tarjeta-duo p-3.5 sm:p-4 bg-blue-50/40 dark:bg-blue-950/20 border-duo-azul-sombra/50 flex items-center justify-between gap-3"
+      >
+        <div class="min-w-0">
+          <span class="text-xs font-black text-duo-azul block">
+            🛒 Tienes {{ tiendaFinanzas.comprasResumen.cantidadPendientes }} cosas por comprar pendientes
+          </span>
+          <span class="text-[11px] font-bold text-gray-500 dark:text-duo-oscuro-muted">
+            Total estimado: ${{ tiendaFinanzas.comprasResumen.totalEstimadoUsd.toFixed(2) }} USD (≈ Bs. {{ tiendaFinanzas.comprasResumen.totalEstimadoVes.toFixed(2) }})
+          </span>
+        </div>
+        <button
+          type="button"
+          @click="tabActiva = 'compras'"
+          class="boton-duo-azul px-3 py-2 text-xs flex-shrink-0 border-b-4 active:border-b-0 active:translate-y-1"
+        >
+          Ver lista →
+        </button>
       </section>
 
       <!-- 4. BANDEJA DE PENDIENTES (INGRESOS Y EGRESOS FIJOS) -->
@@ -572,9 +658,27 @@ function formatearFechaHora(fechaIso: string) {
           </div>
         </div>
       </section>
+      </div>
 
-      <!-- 5. HISTORIAL AUDITABLE CON FILTROS -->
-      <section class="space-y-3">
+      <!-- ========================================== -->
+      <!-- TAB 2: ANÁLISIS Y GESTIÓN DE CATEGORÍAS    -->
+      <!-- ========================================== -->
+      <TabCategoriasFinanza
+        v-else-if="tabActiva === 'categorias'"
+        @abrirGestionCategorias="mostrarModalCategorias = true"
+      />
+
+      <!-- ========================================== -->
+      <!-- TAB 3: LISTA DE COMPRAS PENDIENTES         -->
+      <!-- ========================================== -->
+      <TabComprasFinanza
+        v-else-if="tabActiva === 'compras'"
+      />
+
+      <!-- ========================================== -->
+      <!-- TAB 4: HISTORIAL AUDITABLE CON FILTROS     -->
+      <!-- ========================================== -->
+      <section v-else-if="tabActiva === 'historial'" class="space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <h2 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white flex items-center gap-2">
             <span>📜</span> Historial Auditable

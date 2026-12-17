@@ -103,6 +103,33 @@ export interface MovimientoFinanzaInfo {
   categoria?: { id: number; nombre: string; icono: string; color: string; tipo: string } | null
 }
 
+export interface DesgloseCategoriaInfo {
+  categoriaId: number | null
+  nombre: string
+  icono: string
+  color: string
+  tipo: 'ingreso' | 'gasto'
+  totalUsd: number
+  totalVes: number
+  cantidad: number
+  porcentaje: number
+}
+
+export interface CompraPendienteInfo {
+  id: number
+  categoriaId: number | null
+  titulo: string
+  precioEstimado: number | null
+  moneda: 'USD' | 'VES'
+  prioridad: 'alta' | 'media' | 'baja'
+  nota: string | null
+  estado: 'pendiente' | 'comprado'
+  fechaComprado: string | null
+  equivalenteUsdHoy: number | null
+  equivalenteVesHoy: number | null
+  categoria?: { id: number; nombre: string; icono: string; color: string } | null
+}
+
 export interface ResumenFinanzas {
   tasa: TasaBcvInfo
   balanceTotalUsdHoy: number
@@ -113,6 +140,12 @@ export interface ResumenFinanzas {
     gastosUsd: number
     gastosVes: number
     netoUsd: number
+  }
+  desgloseCategorias: DesgloseCategoriaInfo[]
+  comprasResumen: {
+    cantidadPendientes: number
+    totalEstimadoUsd: number
+    totalEstimadoVes: number
   }
   cuentas: CuentaFinanzaInfo[]
   categorias: CategoriaFinanzaInfo[]
@@ -145,6 +178,15 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
     ingresosFijos: [] as IngresoFijoInfo[],
     egresosFijos: [] as EgresoFijoInfo[],
     movimientos: [] as MovimientoFinanzaInfo[],
+    desgloseCategorias: [] as DesgloseCategoriaInfo[],
+    comprasResumen: {
+      cantidadPendientes: 0,
+      totalEstimadoUsd: 0,
+      totalEstimadoVes: 0
+    },
+    compras: [] as CompraPendienteInfo[],
+    totalPendienteUsd: 0,
+    totalPendienteVes: 0,
     telegram: {
       vinculado: false,
       codigoVinculacion: null as string | null
@@ -168,6 +210,11 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
       this.ingresosFijos = []
       this.egresosFijos = []
       this.movimientos = []
+      this.desgloseCategorias = []
+      this.compras = []
+      this.comprasResumen = { cantidadPendientes: 0, totalEstimadoUsd: 0, totalEstimadoVes: 0 }
+      this.totalPendienteUsd = 0
+      this.totalPendienteVes = 0
       this.balanceTotalUsdHoy = 0
       this.balanceTotalVesHoy = 0
       this.telegram = { vinculado: false, codigoVinculacion: null }
@@ -181,6 +228,8 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
         this.balanceTotalUsdHoy = res.balanceTotalUsdHoy
         this.balanceTotalVesHoy = res.balanceTotalVesHoy
         this.estadisticasMes = res.estadisticasMes
+        this.desgloseCategorias = res.desgloseCategorias || []
+        this.comprasResumen = res.comprasResumen || { cantidadPendientes: 0, totalEstimadoUsd: 0, totalEstimadoVes: 0 }
         this.cuentas = res.cuentas
         this.categorias = res.categorias
         this.cobrosPendientes = res.cobrosPendientes
@@ -381,6 +430,61 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
         method: 'DELETE'
       })
       this.telegram = { vinculado: false, codigoVinculacion: null }
+      return res
+    },
+
+    // Lista de Compras Pendientes
+    async cargarCompras() {
+      const res = await $fetch<{
+        compras: CompraPendienteInfo[]
+        totalPendienteUsd: number
+        totalPendienteVes: number
+      }>('/api/finanzas/compras')
+      this.compras = res.compras
+      this.totalPendienteUsd = res.totalPendienteUsd
+      this.totalPendienteVes = res.totalPendienteVes
+      return res.compras
+    },
+
+    async crearCompra(datos: {
+      titulo: string
+      precioEstimado?: number | null
+      moneda?: 'USD' | 'VES'
+      prioridad?: 'alta' | 'media' | 'baja'
+      categoriaId?: number | null
+      nota?: string | null
+    }) {
+      const res = await $fetch('/api/finanzas/compras', { method: 'POST', body: datos })
+      await Promise.all([this.cargarCompras(), this.cargarResumen()])
+      return res
+    },
+
+    async editarCompra(id: number, datos: Partial<CompraPendienteInfo>) {
+      const res = await $fetch(`/api/finanzas/compras/${id}`, { method: 'PUT', body: datos })
+      await Promise.all([this.cargarCompras(), this.cargarResumen()])
+      return res
+    },
+
+    async eliminarCompra(id: number) {
+      const res = await $fetch(`/api/finanzas/compras/${id}`, { method: 'DELETE' })
+      await Promise.all([this.cargarCompras(), this.cargarResumen()])
+      return res
+    },
+
+    async marcarCompraRealizada(
+      id: number,
+      datos?: {
+        registrarGasto?: boolean
+        cuentaId?: number
+        montoPagado?: number
+        monedaPagada?: 'USD' | 'VES' | 'USDT'
+      }
+    ) {
+      const res = await $fetch(`/api/finanzas/compras/${id}/comprar`, {
+        method: 'POST',
+        body: datos || {}
+      })
+      await Promise.all([this.cargarCompras(), this.cargarResumen(), this.cargarMovimientos()])
       return res
     }
   }

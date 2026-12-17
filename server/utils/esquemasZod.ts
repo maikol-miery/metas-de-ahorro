@@ -286,3 +286,29 @@ export const esquemaCrearMovimientoFinanza = z
       }
     }
   })
+
+export const esquemaCrearCompraPendiente = z.object({
+  titulo: z.string().min(1, 'Escribe qué necesitas comprar').max(150),
+  precioEstimado: z.number().positive('El precio debe ser mayor a 0').nullable().optional(),
+  moneda: z.enum(['USD', 'VES']).optional().default('USD'),
+  prioridad: z.enum(['alta', 'media', 'baja']).optional().default('media'),
+  categoriaId: z.number().int().positive().nullable().optional(),
+  nota: z.string().max(255).nullable().optional()
+})
+
+export const esquemaEditarCompraPendiente = z.object({
+  titulo: z.string().min(1, 'El título es requerido').max(150).optional(),
+  precioEstimado: z.number().positive('El precio debe ser mayor a 0').nullable().optional(),
+  moneda: z.enum(['USD', 'VES']).optional(),
+  prioridad: z.enum(['alta', 'media', 'baja']).optional(),
+  categoriaId: z.number().int().positive().nullable().optional(),
+  nota: z.string().max(255).nullable().optional(),
+  estado: z.enum(['pendiente', 'comprado']).optional()
+})
+
+export const esquemaComprarItemPendiente = z.object({
+  registrarGasto: z.boolean().optional().default(false),
+  cuentaId: z.number().int().positive().optional(),
+  montoPagado: z.number().positive('El monto pagado debe ser mayor a 0').optional(),
+  monedaPagada: z.enum(['USD', 'VES', 'USDT']).optional()
+})
