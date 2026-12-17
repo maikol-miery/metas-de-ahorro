@@ -63,7 +63,12 @@ Devuelve ÚNICAMENTE un objeto JSON válido sin texto adicional ni bloques markd
   "destinatario": string con el nombre o concepto/beneficiario si aparece, o null
 }`
 
-  const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash']
+  const modelos = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-flash-lite-latest',
+    'gemini-flash-latest'
+  ]
   let ultimoError: unknown = null
 
   for (const modelo of modelos) {
