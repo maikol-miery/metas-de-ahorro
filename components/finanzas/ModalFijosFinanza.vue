@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { usarTiendaFinanzas } from '~/stores/usarTiendaFinanzas'
+import {
+  usarTiendaFinanzas,
+  type IngresoFijoInfo,
+  type EgresoFijoInfo
+} from '~/stores/usarTiendaFinanzas'
 
 const emit = defineEmits<{
   (e: 'cerrar'): void
@@ -9,6 +13,7 @@ const emit = defineEmits<{
 const tiendaFinanzas = usarTiendaFinanzas()
 
 const tab = ref<'ingresos' | 'egresos'>('ingresos')
+const editandoId = ref<number | null>(null)
 const titulo = ref('')
 const monto = ref<number | null>(null)
 const moneda = ref<'VES' | 'USD'>('USD')
@@ -19,7 +24,37 @@ const categoriaId = ref<number | ''>('')
 const guardando = ref(false)
 const error = ref<string | null>(null)
 
-async function crearFijo() {
+function iniciarEdicionIngreso(ing: IngresoFijoInfo) {
+  tab.value = 'ingresos'
+  editandoId.value = ing.id
+  titulo.value = ing.titulo
+  monto.value = Number(ing.montoEsperado)
+  moneda.value = ing.moneda
+  frecuencia.value = ing.frecuencia
+  diaEsperado.value = ing.diaEsperado
+  cuentaId.value = ing.cuentaId
+  categoriaId.value = ing.categoriaId || ''
+}
+
+function iniciarEdicionEgreso(eg: EgresoFijoInfo) {
+  tab.value = 'egresos'
+  editandoId.value = eg.id
+  titulo.value = eg.titulo
+  monto.value = Number(eg.montoEstimado)
+  moneda.value = eg.moneda
+  diaEsperado.value = eg.diaEsperado
+  cuentaId.value = eg.cuentaId
+  categoriaId.value = eg.categoriaId || ''
+}
+
+function cancelarEdicion() {
+  editandoId.value = null
+  titulo.value = ''
+  monto.value = null
+  categoriaId.value = ''
+}
+
+async function crearOEditarFijo() {
   error.value = null
   if (!titulo.value.trim() || !monto.value || monto.value <= 0 || !cuentaId.value) {
     error.value = 'Completa el título, monto y cuenta'
@@ -29,7 +64,7 @@ async function crearFijo() {
   guardando.value = true
   try {
     if (tab.value === 'ingresos') {
-      await tiendaFinanzas.crearIngresoFijo({
+      const payload = {
         cuentaId: Number(cuentaId.value),
         categoriaId: categoriaId.value ? Number(categoriaId.value) : null,
         titulo: titulo.value.trim(),
@@ -37,22 +72,30 @@ async function crearFijo() {
         moneda: moneda.value,
         frecuencia: frecuencia.value,
         diaEsperado: Number(diaEsperado.value) || 15
-      })
+      }
+      if (editandoId.value) {
+        await tiendaFinanzas.editarIngresoFijo(editandoId.value, payload)
+      } else {
+        await tiendaFinanzas.crearIngresoFijo(payload)
+      }
     } else {
-      await tiendaFinanzas.crearEgresoFijo({
+      const payload = {
         cuentaId: Number(cuentaId.value),
         categoriaId: categoriaId.value ? Number(categoriaId.value) : null,
         titulo: titulo.value.trim(),
         montoEstimado: Number(monto.value),
         moneda: moneda.value,
         diaEsperado: Number(diaEsperado.value) || 1
-      })
+      }
+      if (editandoId.value) {
+        await tiendaFinanzas.editarEgresoFijo(editandoId.value, payload)
+      } else {
+        await tiendaFinanzas.crearEgresoFijo(payload)
+      }
     }
-    titulo.value = ''
-    monto.value = null
-    categoriaId.value = ''
+    cancelarEdicion()
   } catch (err: any) {
-    error.value = err.data?.statusMessage || err.message || 'Error al programar'
+    error.value = err.data?.statusMessage || err.message || 'Error al guardar'
   } finally {
     guardando.value = false
   }
@@ -93,7 +136,7 @@ async function desactivarEgreso(id: number) {
       <div class="grid grid-cols-2 gap-2 mb-4">
         <button
           type="button"
-          @click="tab = 'ingresos'; moneda = 'USD'; categoriaId = ''"
+          @click="tab = 'ingresos'; moneda = 'USD'; cancelarEdicion()"
           :class="[
             'py-2.5 rounded-2xl border-2 text-xs font-black border-b-4 active:border-b-0 active:translate-y-1',
             tab === 'ingresos' ? 'boton-duo-verde' : 'boton-duo-blanco'
@@ -103,7 +146,7 @@ async function desactivarEgreso(id: number) {
         </button>
         <button
           type="button"
-          @click="tab = 'egresos'; moneda = 'VES'; categoriaId = ''"
+          @click="tab = 'egresos'; moneda = 'VES'; cancelarEdicion()"
           :class="[
             'py-2.5 rounded-2xl border-2 text-xs font-black border-b-4 active:border-b-0 active:translate-y-1',
             tab === 'egresos' ? 'boton-duo-amarillo' : 'boton-duo-blanco'
@@ -129,7 +172,7 @@ async function desactivarEgreso(id: number) {
         </div>
 
         <form
-          @submit.prevent="crearFijo"
+          @submit.prevent="crearOEditarFijo"
           class="p-3.5 rounded-2xl bg-gray-50 dark:bg-duo-oscuro-fondo border-2 border-duo-claro-borde dark:border-duo-oscuro-borde space-y-3 mb-4"
         >
           <input
@@ -205,13 +248,31 @@ async function desactivarEgreso(id: number) {
             </select>
           </div>
 
-          <button
-            type="submit"
-            :disabled="guardando"
-            class="w-full py-2.5 boton-duo-verde text-xs border-b-4 active:border-b-0 active:translate-y-1"
-          >
-            {{ guardando ? 'Guardando...' : tab === 'ingresos' ? '+ Programar Ingreso Fijo' : '+ Programar Egreso Fijo' }}
-          </button>
+          <div class="flex gap-2">
+            <button
+              v-if="editandoId"
+              type="button"
+              @click="cancelarEdicion"
+              class="boton-duo-blanco px-3 py-2.5 text-xs border-b-4 active:border-b-0 active:translate-y-1"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              :disabled="guardando"
+              class="flex-1 py-2.5 boton-duo-verde text-xs border-b-4 active:border-b-0 active:translate-y-1"
+            >
+              {{
+                guardando
+                  ? 'Guardando...'
+                  : editandoId
+                    ? 'Guardar Cambios'
+                    : tab === 'ingresos'
+                      ? '+ Programar Ingreso Fijo'
+                      : '+ Programar Egreso Fijo'
+              }}
+            </button>
+          </div>
         </form>
 
         <!-- Listado actual -->
@@ -231,13 +292,24 @@ async function desactivarEgreso(id: number) {
                   {{ ing.moneda === 'VES' ? 'Bs.' : '$' }}{{ ing.montoEsperado.toFixed(2) }} · {{ ing.frecuencia }} (día {{ ing.diaEsperado }}) · {{ ing.cuenta?.nombre }}
                 </p>
               </div>
-              <button
-                type="button"
-                @click="desactivarIngreso(ing.id)"
-                class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-500 flex-shrink-0"
-              >
-                🗑️
-              </button>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  @click="iniciarEdicionIngreso(ing)"
+                  class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-duo-oscuro-tarjeta border border-duo-claro-borde dark:border-duo-oscuro-borde text-xs"
+                  title="Editar"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  @click="desactivarIngreso(ing.id)"
+                  class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-500"
+                  title="Eliminar"
+                >
+                  🗑️
+                </button>
+              </div>
             </div>
           </template>
 
@@ -256,13 +328,24 @@ async function desactivarEgreso(id: number) {
                   {{ eg.moneda === 'VES' ? 'Bs.' : '$' }}{{ eg.montoEstimado.toFixed(2) }} · día {{ eg.diaEsperado }} · {{ eg.cuenta?.nombre }}
                 </p>
               </div>
-              <button
-                type="button"
-                @click="desactivarEgreso(eg.id)"
-                class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-500 flex-shrink-0"
-              >
-                🗑️
-              </button>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  @click="iniciarEdicionEgreso(eg)"
+                  class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-duo-oscuro-tarjeta border border-duo-claro-borde dark:border-duo-oscuro-borde text-xs"
+                  title="Editar"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  @click="desactivarEgreso(eg.id)"
+                  class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-500"
+                  title="Eliminar"
+                >
+                  🗑️
+                </button>
+              </div>
             </div>
           </template>
         </div>

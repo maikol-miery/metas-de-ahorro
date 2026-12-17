@@ -357,6 +357,25 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
       return res
     },
 
+    async editarMovimiento(
+      id: number,
+      datos: {
+        cuentaId: number
+        cuentaDestinoId?: number | null
+        categoriaId?: number | null
+        tipo: 'ingreso' | 'gasto' | 'transferencia'
+        montoOriginal: number
+        monedaOriginal: 'VES' | 'USD' | 'USDT'
+        descripcion: string
+        referencia?: string | null
+        banco?: string | null
+      }
+    ) {
+      const res = await $fetch(`/api/finanzas/movimientos/${id}`, { method: 'PUT', body: datos })
+      await Promise.all([this.cargarResumen(), this.cargarMovimientos()])
+      return res
+    },
+
     async eliminarMovimiento(id: number) {
       const res = await $fetch<{ mensaje: string }>(`/api/finanzas/movimientos/${id}`, {
         method: 'DELETE'
@@ -376,6 +395,23 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
       diaEsperado: number
     }) {
       const res = await $fetch('/api/finanzas/ingresos-fijos', { method: 'POST', body: datos })
+      await this.cargarResumen()
+      return res
+    },
+
+    async editarIngresoFijo(
+      id: number,
+      datos: {
+        cuentaId: number
+        categoriaId?: number | null
+        titulo: string
+        montoEsperado: number
+        moneda: 'VES' | 'USD'
+        frecuencia: 'semanal' | 'quincenal' | 'mensual'
+        diaEsperado: number
+      }
+    ) {
+      const res = await $fetch(`/api/finanzas/ingresos-fijos/${id}`, { method: 'PUT', body: datos })
       await this.cargarResumen()
       return res
     },
@@ -404,6 +440,22 @@ export const usarTiendaFinanzas = defineStore('finanzas', {
       diaEsperado: number
     }) {
       const res = await $fetch('/api/finanzas/egresos-fijos', { method: 'POST', body: datos })
+      await this.cargarResumen()
+      return res
+    },
+
+    async editarEgresoFijo(
+      id: number,
+      datos: {
+        cuentaId: number
+        categoriaId?: number | null
+        titulo: string
+        montoEstimado: number
+        moneda: 'VES' | 'USD'
+        diaEsperado: number
+      }
+    ) {
+      const res = await $fetch(`/api/finanzas/egresos-fijos/${id}`, { method: 'PUT', body: datos })
       await this.cargarResumen()
       return res
     },

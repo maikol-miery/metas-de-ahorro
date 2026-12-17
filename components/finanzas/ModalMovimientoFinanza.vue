@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { usarTiendaFinanzas } from '~/stores/usarTiendaFinanzas'
+import { ref, computed, watch, watchEffect } from 'vue'
+import { usarTiendaFinanzas, type MovimientoFinanzaInfo } from '~/stores/usarTiendaFinanzas'
 
 const props = defineProps<{
   tipoInicial: 'ingreso' | 'gasto' | 'transferencia'
+  movimientoEditar?: MovimientoFinanzaInfo | null
 }>()
 
 const emit = defineEmits<{
@@ -12,6 +13,7 @@ const emit = defineEmits<{
 }>()
 
 const tiendaFinanzas = usarTiendaFinanzas()
+const esEdicion = computed(() => !!props.movimientoEditar)
 
 const tipo = ref<'ingreso' | 'gasto' | 'transferencia'>(props.tipoInicial)
 const cuentaId = ref<number | ''>(tiendaFinanzas.cuentas[0]?.id || '')
@@ -24,10 +26,28 @@ const referencia = ref('')
 const guardando = ref(false)
 const error = ref<string | null>(null)
 
-const tasaBcv = computed(() => tiendaFinanzas.tasa?.valorBsPorUsd || 0)
+const tasaBcv = computed(() =>
+  esEdicion.value && props.movimientoEditar?.tasaBcv
+    ? Number(props.movimientoEditar.tasaBcv)
+    : tiendaFinanzas.tasa?.valorBsPorUsd || 0
+)
 
-// Al cambiar de cuenta origen, sugerir su moneda nativa
+watchEffect(() => {
+  if (props.movimientoEditar) {
+    tipo.value = props.movimientoEditar.tipo
+    cuentaId.value = props.movimientoEditar.cuentaId || tiendaFinanzas.cuentas[0]?.id || ''
+    cuentaDestinoId.value = props.movimientoEditar.cuentaDestinoId || ''
+    categoriaId.value = props.movimientoEditar.categoriaId || ''
+    montoOriginal.value = Number(props.movimientoEditar.montoOriginal)
+    monedaOriginal.value = props.movimientoEditar.monedaOriginal
+    descripcion.value = props.movimientoEditar.descripcion
+    referencia.value = props.movimientoEditar.referencia || ''
+  }
+})
+
+// Al cambiar de cuenta origen en creación, sugerir su moneda nativa
 watch(cuentaId, (nuevaId) => {
+  if (esEdicion.value) return
   const cta = tiendaFinanzas.cuentas.find((c) => c.id === Number(nuevaId))
   if (cta) {
     monedaOriginal.value = cta.moneda
@@ -88,7 +108,7 @@ async function guardar() {
 
   guardando.value = true
   try {
-    await tiendaFinanzas.registrarMovimiento({
+    const payload = {
       cuentaId: Number(cuentaId.value),
       cuentaDestinoId: tipo.value === 'transferencia' ? Number(cuentaDestinoId.value) : null,
       categoriaId: tipo.value !== 'transferencia' && categoriaId.value ? Number(categoriaId.value) : null,
@@ -97,10 +117,16 @@ async function guardar() {
       monedaOriginal: monedaOriginal.value,
       descripcion: descripcion.value.trim(),
       referencia: referencia.value.trim() || null
-    })
+    }
+
+    if (esEdicion.value && props.movimientoEditar) {
+      await tiendaFinanzas.editarMovimiento(props.movimientoEditar.id, payload)
+    } else {
+      await tiendaFinanzas.registrarMovimiento(payload)
+    }
     emit('registrado')
   } catch (err: any) {
-    error.value = err.data?.statusMessage || err.message || 'Error al registrar el movimiento'
+    error.value = err.data?.statusMessage || err.message || 'Error al guardar el movimiento'
   } finally {
     guardando.value = false
   }
@@ -120,11 +146,13 @@ async function guardar() {
 
       <h2 class="text-xl font-black text-gray-900 dark:text-white pr-10 mb-3">
         {{
-          tipo === 'ingreso'
-            ? '📥 Registrar Ingreso'
-            : tipo === 'gasto'
-              ? '📤 Registrar Gasto'
-              : '⇄ Transferir entre Cuentas'
+          esEdicion
+            ? '✏️ Editar Movimiento'
+            : tipo === 'ingreso'
+              ? '📥 Registrar Ingreso'
+              : tipo === 'gasto'
+                ? '📤 Registrar Gasto'
+                : '⇄ Transferir entre Cuentas'
         }}
       </h2>
 
@@ -322,7 +350,7 @@ async function guardar() {
               ]"
             >
               <span v-if="guardando" class="animate-spin">⏳</span>
-              <span>Confirmar</span>
+              <span>{{ esEdicion ? 'Guardar Cambios' : 'Confirmar' }}</span>
             </button>
           </div>
         </form>

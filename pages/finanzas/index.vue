@@ -5,7 +5,8 @@ import {
   usarTiendaFinanzas,
   type CuentaFinanzaInfo,
   type CobroProgramadoInfo,
-  type PagoEgresoProgramadoInfo
+  type PagoEgresoProgramadoInfo,
+  type MovimientoFinanzaInfo
 } from '~/stores/usarTiendaFinanzas'
 import ModalCuentaFinanza from '~/components/finanzas/ModalCuentaFinanza.vue'
 import ModalCategoriasFinanza from '~/components/finanzas/ModalCategoriasFinanza.vue'
@@ -25,6 +26,7 @@ const mostrarModalCuenta = ref(false)
 const cuentaEditando = ref<CuentaFinanzaInfo | null>(null)
 const mostrarModalCategorias = ref(false)
 const mostrarModalMovimiento = ref(false)
+const movimientoEditando = ref<MovimientoFinanzaInfo | null>(null)
 const tipoMovimientoModal = ref<'ingreso' | 'gasto' | 'transferencia'>('gasto')
 const mostrarModalFijos = ref(false)
 const mostrarModalTelegram = ref(false)
@@ -107,7 +109,14 @@ async function cargarCuentasSugeridas() {
 }
 
 function abrirMovimiento(tipo: 'ingreso' | 'gasto' | 'transferencia') {
+  movimientoEditando.value = null
   tipoMovimientoModal.value = tipo
+  mostrarModalMovimiento.value = true
+}
+
+function abrirEditarMovimiento(mov: MovimientoFinanzaInfo) {
+  movimientoEditando.value = mov
+  tipoMovimientoModal.value = mov.tipo
   mostrarModalMovimiento.value = true
 }
 
@@ -844,14 +853,24 @@ function formatearFechaHora(fechaIso: string) {
                   Bs. {{ Number(mov.montoVes).toFixed(2) }}
                 </div>
               </div>
-              <button
-                type="button"
-                @click="borrarMovimiento(mov.id, mov.descripcion)"
-                class="px-2 py-0.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-[10px] font-black text-red-500 hover:bg-red-100 transition-colors"
-                title="Eliminar movimiento y revertir saldo"
-              >
-                🗑️ Eliminar
-              </button>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  @click="abrirEditarMovimiento(mov)"
+                  class="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-duo-oscuro-fondo border border-duo-claro-borde dark:border-duo-oscuro-borde text-[10px] font-black text-gray-700 dark:text-gray-200 hover:border-duo-azul transition-colors"
+                  title="Editar movimiento y ajustar saldo"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  @click="borrarMovimiento(mov.id, mov.descripcion)"
+                  class="px-2 py-0.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-[10px] font-black text-red-500 hover:bg-red-100 transition-colors"
+                  title="Eliminar movimiento y revertir saldo"
+                >
+                  🗑️
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -874,8 +893,9 @@ function formatearFechaHora(fechaIso: string) {
     <ModalMovimientoFinanza
       v-if="mostrarModalMovimiento"
       :tipoInicial="tipoMovimientoModal"
-      @cerrar="mostrarModalMovimiento = false"
-      @registrado="mostrarModalMovimiento = false"
+      :movimientoEditar="movimientoEditando"
+      @cerrar="mostrarModalMovimiento = false; movimientoEditando = null"
+      @registrado="mostrarModalMovimiento = false; movimientoEditando = null"
     />
 
     <ModalFijosFinanza
